@@ -1,0 +1,50 @@
+name: Build VelocityUltra
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'VelocityUltra-source.zip'
+      - '.github/workflows/build.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Verify source archive
+        run: |
+          test -f VelocityUltra-source.zip
+          unzip -t VelocityUltra-source.zip
+
+      - name: Extract project
+        run: |
+          mkdir -p source
+          unzip -q VelocityUltra-source.zip -d source
+          test -f source/VelocityUltra/pom.xml
+
+      - name: Set up Java 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+
+      - name: Build all modules
+        working-directory: source/VelocityUltra
+        run: mvn -B -ntp clean verify
+
+      - name: Upload JARs
+        uses: actions/upload-artifact@v4
+        with:
+          name: velocityultra-jars
+          path: |
+            source/VelocityUltra/**/target/*.jar
+          if-no-files-found: error
+          retention-days: 30
